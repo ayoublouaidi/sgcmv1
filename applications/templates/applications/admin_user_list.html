@@ -1,0 +1,33 @@
+{% extends 'applications/base.html' %}
+{% block title %}Users · SGCM{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Administration</p><h1>User management</h1></div>
+  <a class="button" href="{% url 'admin_user_create' %}">Create user</a>
+</div>
+<section class="panel">
+  <div class="table-wrap"><table>
+    <thead><tr><th>User</th><th>Role</th><th>Personnel no.</th><th>Rank / Unit</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for target in users %}
+        <tr>
+          <td><strong>{{ target.get_full_name|default:target.username }}</strong><br><small>{{ target.username }} · {{ target.email|default:'no email' }}</small></td>
+          <td>{{ target.profile.get_role_display|default:'Applicant' }}</td>
+          <td>{{ target.profile.personnel_number|default:'—' }}</td>
+          <td>{{ target.profile.rank|default:'—' }}{% if target.profile.unit %} · {{ target.profile.unit }}{% endif %}</td>
+          <td>{% if target.is_active %}<span class="badge status-approved">Active</span>{% else %}<span class="badge status-rejected">Inactive</span>{% endif %}</td>
+          <td class="actions-cell">
+            <a class="button small secondary" href="{% url 'admin_user_edit' target.pk %}">Edit</a>
+            {% if target != user %}
+              <form class="inline-form" method="post" action="{% url 'admin_user_toggle' target.pk %}">
+                {% csrf_token %}
+                <button class="button small {% if target.is_active %}danger{% else %}secondary{% endif %}" type="submit">{% if target.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

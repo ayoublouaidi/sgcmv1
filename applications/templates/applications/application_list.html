@@ -1,0 +1,25 @@
+{% extends 'applications/base.html' %}
+{% block title %}Applications · SGCM{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Registry</p><h1>Marriage applications</h1></div>
+  {% if user_role == 'applicant' %}<a class="button" href="{% url 'application_create' %}">New application</a>{% endif %}
+</div>
+<section class="panel">
+  <form class="filters" method="get">
+    <div class="field">
+      <label for="q">Search</label>
+      <input id="q" name="q" value="{{ search }}" placeholder="Reference, applicant, spouse">
+    </div>
+    <div class="field">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All statuses</option>
+        {% for value, label in application_status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="button secondary" type="submit">Filter</button>
+  </form>
+  {% include 'applications/partials/application_table.html' %}
+</section>
+{% endblock %}

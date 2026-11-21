@@ -1,0 +1,28 @@
+{% extends 'applications/base.html' %}
+{% block title %}SGCM Home{% endblock %}
+{% block content %}
+<section class="hero panel">
+  <div class="hero-copy">
+    <p class="eyebrow">National Gendarmerie personnel</p>
+    <h1>Marriage application management, simplified.</h1>
+    <p>Submit applications, upload supporting documents, track every status change, and give administrative officers a clear review workflow.</p>
+    <div class="hero-actions">
+      {% if user.is_authenticated %}
+        <a class="button" href="{% url 'dashboard' %}">Open dashboard</a>
+      {% else %}
+        <a class="button" href="{% url 'register' %}">Create applicant account</a>
+        <a class="button secondary" href="{% url 'login' %}">Sign in</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-card">
+    <h2>Workflow</h2>
+    <ol>
+      <li>Applicant submits the file.</li>
+      <li>Officer verifies documents.</li>
+      <li>Decision is recorded with notes.</li>
+      <li>Applicant tracks the result.</li>
+    </ol>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends 'applications/base.html' %}
+{% block title %}{{ application.reference }} · SGCM{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Application file</p>
+    <h1>{{ application.reference }}</h1>
+  </div>
+  <span class="badge status-{{ application.status }} large">{{ application.get_status_display }}</span>
+</div>
+
+<section class="detail-grid">
+  <div class="panel">
+    <div class="panel-heading"><h2>Applicant</h2></div>
+    <dl class="detail-list">
+      <div><dt>Name</dt><dd>{{ application.applicant.get_full_name|default:application.applicant.username }}</dd></div>
+      <div><dt>Username</dt><dd>{{ application.applicant.username }}</dd></div>
+      {% with applicant_profile=application.applicant.profile %}
+        <div><dt>Personnel no.</dt><dd>{{ applicant_profile.personnel_number|default:'—' }}</dd></div>
+        <div><dt>Rank</dt><dd>{{ applicant_profile.rank|default:'—' }}</dd></div>
+        <div><dt>Unit</dt><dd>{{ applicant_profile.unit|default:'—' }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ applicant_profile.phone|default:'—' }}</dd></div>
+      {% endwith %}
+    </dl>
+  </div>
+
+  <div class="panel">
+    <div class="panel-heading"><h2>Marriage details</h2></div>
+    <dl class="detail-list">
+      <div><dt>Spouse</dt><dd>{{ application.spouse_full_name }}</dd></div>
+      <div><dt>Spouse birth date</dt><dd>{{ application.spouse_date_of_birth|date:'Y-m-d'|default:'—' }}</dd></div>
+      <div><dt>Spouse birthplace</dt><dd>{{ application.spouse_place_of_birth|default:'—' }}</dd></div>
+      <div><dt>Spouse rank</dt><dd>{{ application.spouse_rank|default:'—' }}</dd></div>
+      <div><dt>Spouse unit</dt><dd>{{ application.spouse_unit|default:'—' }}</dd></div>
+      <div><dt>Marriage type</dt><dd>{{ application.get_marriage_type_display }}</dd></div>
+      <div><dt>Proposed date</dt><dd>{{ application.proposed_marriage_date|date:'Y-m-d'|default:'—' }}</dd></div>
+      <div><dt>Submitted</dt><dd>{{ application.submitted_at|date:'Y-m-d H:i'|default:'—' }}</dd></div>
+    </dl>
+    {% if application.application_notes %}<p class="notes">{{ application.application_notes|linebreaksbr }}</p>{% endif %}
+  </div>
+</section>
+
+{% if application.decision_reason or application.decision_note or application.reviewed_by %}
+<section class="panel decision-panel">
+  <div class="panel-heading"><h2>Decision</h2></div>
+  <dl class="detail-list">
+    <div><dt>Reviewer</dt><dd>{% if application.reviewed_by %}{{ application.reviewed_by.get_full_name|default:application.reviewed_by.username }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Reviewed at</dt><dd>{{ application.reviewed_at|date:'Y-m-d H:i'|default:'—' }}</dd></div>
+    <div><dt>Note</dt><dd>{{ application.decision_note|default:'—' }}</dd></div>
+    <div><dt>Reason</dt><dd>{{ application.decision_reason|default:'—' }}</dd></div>
+  </dl>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-heading">
+    <h2>Documents <span class="muted">({{ application.documents.count }})</span></h2>
+    {% if can_upload %}<a class="button" href="{% url 'document_upload' application.pk %}">Upload document</a>{% endif %}
+  </div>
+  {% if application.documents.all %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Type</th><th>Uploaded by</th><th>Verification</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for document in application.documents.all %}
+          <tr>
+            <td><strong>{{ document.document_name }}</strong><br><small>{{ document.file.name|slice:'-30:' }}</small></td>
+            <td>{{ document.get_document_type_display }}</td>
+            <td>{% if document.uploaded_by %}{{ document.uploaded_by.get_full_name|default:document.uploaded_by.username }}{% else %}—{% endif %}<br><small>{{ document.uploaded_at|date:'Y-m-d H:i' }}</small></td>
+            <td>
+              {% if document.is_verified %}<span class="badge status-approved">Verified</span>{% else %}<span class="badge status-submitted">Pending</span>{% endif %}
+              {% if document.verified_by %}<br><small>by {{ document.verified_by.get_full_name|default:document.verified_by.username }}</small>{% endif %}
+              {% if document.verification_note %}<br><small>{{ document.verification_note }}</small>{% endif %}
+            </td>
+            <td class="actions-cell">
+              <a class="button small secondary" href="{% url 'document_download' document.pk %}">Download</a>
+              {% if is_reviewer %}
+                <form class="inline-form" method="post" action="{% url 'document_verify' document.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="verification_note" value="Verified from application file">
+                  <button class="button small" type="submit">{% if document.is_verified %}Unverify{% else %}Verify{% endif %}</button>
+                </form>
+              {% endif %}
+              {% if is_owner or is_reviewer %}
+                <form class="inline-form" method="post" action="{% url 'document_delete' document.pk %}" data-confirm="Delete this document?">
+                  {% csrf_token %}
+                  <button class="button small danger" type="submit">Delete</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state"><h3>No documents yet</h3><p>Upload identity, military, birth, or marriage documents.</p></div>
+  {% endif %}
+</section>
+
+<div class="two-column">
+  {% if is_owner and not application.is_final %}
+    <section class="panel">
+      <div class="panel-heading"><h2>Withdraw application</h2></div>
+      <p>Withdraw this file if it is no longer needed.</p>
+      <form method="post" action="{% url 'application_withdraw' application.pk %}" data-confirm="Withdraw this application?">
+        {% csrf_token %}
+        <button class="button danger" type="submit">Withdraw application</button>
+      </form>
+    </section>
+  {% endif %}
+
+  {% if can_edit %}
+    <section class="panel">
+      <div class="panel-heading"><h2>Update application</h2></div>
+      <p>This file can be corrected and resubmitted.</p>
+      <a class="button" href="{% url 'application_edit' application.pk %}">Edit application</a>
+    </section>
+  {% endif %}
+
+  {% if is_reviewer %}
+    <section class="panel">
+      <div class="panel-heading"><h2>Review decision</h2></div>
+      <form method="post" action="{% url 'review_application' application.pk %}" class="form-grid">
+        {% csrf_token %}
+        <div class="field span-2">
+          <label for="id_status">Decision</label>
+          {{ review_form.status }}
+        </div>
+        <div class="field span-2">
+          <label for="id_decision_note">Internal note</label>
+          {{ review_form.decision_note }}
+        </div>
+        <div class="field span-2">
+          <label for="id_decision_reason">Reason shown to applicant</label>
+          {{ review_form.decision_reason }}
+        </div>
+        <div class="form-actions span-2"><button class="button" type="submit">Save decision</button></div>
+      </form>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

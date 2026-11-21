@@ -1,0 +1,54 @@
+{% extends 'applications/base.html' %}
+{% block title %}Dashboard · SGCM{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Dashboard</p>
+    <h1>Welcome, {{ user.get_full_name|default:user.username }}</h1>
+  </div>
+  {% if user_role == 'applicant' %}<a class="button" href="{% url 'application_create' %}">New application</a>{% endif %}
+</div>
+
+{% if user_role == 'applicant' %}
+  <section class="stats-grid">
+    <article class="stat-card"><span>Total files</span><strong>{{ total_applications }}</strong></article>
+    <article class="stat-card"><span>Submitted</span><strong>{{ submitted_count }}</strong></article>
+    <article class="stat-card"><span>In progress</span><strong>{{ under_review_count }}</strong></article>
+    <article class="stat-card"><span>Approved</span><strong>{{ approved_count }}</strong></article>
+    <article class="stat-card"><span>Rejected</span><strong>{{ rejected_count }}</strong></article>
+    <article class="stat-card"><span>Documents</span><strong>{{ document_count }}</strong></article>
+  </section>
+  <section class="panel">
+    <div class="panel-heading"><h2>Recent applications</h2><a href="{% url 'application_list' %}">View all</a></div>
+    {% include 'applications/partials/application_table.html' %}
+  </section>
+{% elif user_role in 'officer administrator' %}
+  <section class="stats-grid">
+    <article class="stat-card"><span>Pending review</span><strong>{{ pending_count }}</strong></article>
+    <article class="stat-card"><span>Submitted</span><strong>{{ status_counts.submitted|default:0 }}</strong></article>
+    <article class="stat-card"><span>Under review</span><strong>{{ status_counts.under_review|default:0 }}</strong></article>
+    <article class="stat-card"><span>Needs information</span><strong>{{ status_counts.additional_info|default:0 }}</strong></article>
+    <article class="stat-card"><span>Approved</span><strong>{{ status_counts.approved|default:0 }}</strong></article>
+    <article class="stat-card"><span>Rejected</span><strong>{{ status_counts.rejected|default:0 }}</strong></article>
+    <article class="stat-card"><span>Users</span><strong>{{ user_count }}</strong></article>
+    <article class="stat-card"><span>Documents</span><strong>{{ document_count }}</strong></article>
+  </section>
+  <section class="panel">
+    <div class="panel-heading"><h2>Latest applications</h2><a href="{% url 'application_list' %}">Open queue</a></div>
+    {% include 'applications/partials/application_table.html' %}
+  </section>
+  {% if user_role == 'administrator' and recent_audit %}
+    <section class="panel">
+      <div class="panel-heading"><h2>Recent activity</h2><a href="{% url 'admin_dashboard' %}">Audit log</a></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>When</th><th>User</th><th>Action</th><th>Object</th></tr></thead>
+        <tbody>
+          {% for log in recent_audit %}
+            <tr><td>{{ log.created_at|date:'Y-m-d H:i' }}</td><td>{{ log.user|default:'System' }}</td><td>{{ log.action }}</td><td>{{ log.object_type }} {{ log.object_id }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+  {% endif %}
+{% endif %}
+{% endblock %}

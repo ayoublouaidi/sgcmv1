@@ -1,0 +1,49 @@
+{% extends 'applications/base.html' %}
+{% block title %}Admin console · SGCM{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Administration</p><h1>Platform overview</h1></div>
+  <div class="button-row">
+    <a class="button secondary" href="{% url 'admin_user_list' %}">Manage users</a>
+    <a class="button secondary" href="{% url 'admin_user_create' %}">Create user</a>
+    <a class="button secondary" href="{% url 'admin:index' %}">Django admin</a>
+  </div>
+</div>
+
+<section class="stats-grid">
+  <article class="stat-card"><span>Total users</span><strong>{{ total_users }}</strong></article>
+  <article class="stat-card"><span>Applicants</span><strong>{{ user_roles.applicant|default:0 }}</strong></article>
+  <article class="stat-card"><span>Officers</span><strong>{{ user_roles.officer|default:0 }}</strong></article>
+  <article class="stat-card"><span>Administrators</span><strong>{{ user_roles.administrator|default:0 }}</strong></article>
+  <article class="stat-card"><span>Applications</span><strong>{{ total_applications }}</strong></article>
+  <article class="stat-card"><span>Documents</span><strong>{{ total_documents }}</strong></article>
+  <article class="stat-card"><span>Verified docs</span><strong>{{ verified_documents }}</strong></article>
+</section>
+
+<section class="panel">
+  <div class="panel-heading"><h2>Applications by status</h2></div>
+  <div class="status-summary">
+    {% for item in status_counts %}
+      <div class="status-summary-item"><span>{{ item.status|title }}</span><strong>{{ item.total }}</strong></div>
+    {% empty %}<p class="muted">No applications yet.</p>{% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading"><h2>Audit trail</h2></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>When</th><th>User</th><th>Action</th><th>Object</th><th>Details</th></tr></thead>
+    <tbody>
+      {% for log in recent_audit %}
+        <tr>
+          <td>{{ log.created_at|date:'Y-m-d H:i' }}</td>
+          <td>{{ log.user|default:'System' }}</td>
+          <td>{{ log.action }}</td>
+          <td>{{ log.object_type }} {{ log.object_id }}</td>
+          <td>{{ log.details|truncatechars:80 }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="5" class="muted">No activity recorded.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

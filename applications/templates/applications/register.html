@@ -1,0 +1,20 @@
+{% extends 'applications/base.html' %}
+{% block title %}Register · SGCM{% endblock %}
+{% block content %}
+<section class="auth-card wide panel">
+  <h1>Create applicant account</h1>
+  <p class="muted">Personnel accounts are created here. Administrative users are managed by administrators.</p>
+  <form method="post" class="form-grid">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="field{% if field.name == 'username' or field.name == 'first_name' or field.name == 'last_name' or field.name == 'email' or field.name == 'password1' or field.name == 'password2' %} span-2{% endif %}">
+        <label for="id_{{ field.name }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+      </div>
+    {% endfor %}
+    <div class="form-actions span-2"><button class="button" type="submit">Create account</button></div>
+  </form>
+</section>
+{% endblock %}
